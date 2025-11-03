@@ -1,0 +1,25 @@
+// Simple proxy for VestingRadar PRO
+// Works on Render, Railway, Vercel (serverless compatible)
+
+import express from "express";
+import fetch from "node-fetch";
+
+const app = express();
+
+app.use(async (req, res) => {
+  try {
+    const target = req.url.slice(1);
+    if (!target.startsWith("http")) {
+      return res.status(400).send("Bad target");
+    }
+    const r = await fetch(target, { method: req.method, headers: req.headers });
+    const text = await r.text();
+    res.set("Access-Control-Allow-Origin", "*");
+    res.set("Access-Control-Allow-Headers", "*");
+    res.status(r.status).send(text);
+  } catch (err) {
+    res.status(500).send("Proxy error: " + err.message);
+  }
+});
+
+app.listen(8080, () => console.log("Proxy running on port 8080"));
